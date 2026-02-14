@@ -1,0 +1,68 @@
+[
+    {
+        "id": "3001",
+        "tranId": "PO-3001",
+        "entity": {"id": "200"},
+        "subsidiary": {"id": "2"},
+        "tranDate": "2024-01-10",
+        "status": {"id": "B", "refName": "Pending Receipt"},
+        "memo": "Inventory replenishment",
+        "total": 2250.00,
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "500"},
+                    "quantity": 50,
+                    "rate": 45.00,
+                    "amount": 2250.00,
+                    "description": "Standard Widget - Bulk order"
+                }
+            ]
+        }
+    },
+    {
+        "id": "3002",
+        "tranId": "PO-3002",
+        "entity": {"id": "201"},
+        "subsidiary": {"id": "2"},
+        "tranDate": "2024-01-18",
+        "status": {"id": "A", "refName": "Pending Approval"},
+        "memo": "New product stock",
+        "total": 6000.00,
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "501"},
+                    "quantity": 50,
+                    "rate": 120.00,
+                    "amount": 6000.00,
+                    "description": "Premium Gadget - Initial stock"
+                }
+            ]
+        }
+    },
+    {
+        "id": "3003",
+        "tranId": "PO-3003",
+        "entity": {"id": "202"},
+        "subsidiary": {"id": "3"},
+        "tranDate": "2024-01-22",
+        "status": {"id": "C", "refName": "Fully Received"},
+        "memo": "EU inventory",
+        "total": 2250.00,
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "500"},
+                    "quantity": 50,
+                    "rate": 45.00,
+                    "amount": 2250.00,
+                    "description": "Standard Widget - EU Stock"
+                }
+            ]
+        }
+    }
+]

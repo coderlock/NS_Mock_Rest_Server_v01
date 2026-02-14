@@ -1,0 +1,13 @@
+# Web Framework
+Flask>=2.0.0
+flask-cors>=3.0.10
+
+# Testing
+pytest>=7.0.0
+pytest-cov>=4.0.0
+requests>=2.28.0
+
+# Development
+python-dotenv>=1.0.0
+
+# Note: sqlite3 is included in Python standard library

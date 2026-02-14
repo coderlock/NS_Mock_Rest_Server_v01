@@ -1,0 +1,63 @@
+[
+    {
+        "id": "100",
+        "companyName": "Acme Corporation",
+        "email": "orders@acme.com",
+        "phone": "555-1000",
+        "subsidiary": {"id": "2"},
+        "salesRep": {"id": "1"},
+        "isPerson": false,
+        "status": {"id": "13", "refName": "CUSTOMER-Closed Won"},
+        "balance": 1500.00,
+        "creditLimit": 50000.00
+    },
+    {
+        "id": "101",
+        "companyName": "Globex Industries",
+        "email": "purchasing@globex.com",
+        "phone": "555-1001",
+        "subsidiary": {"id": "2"},
+        "salesRep": {"id": "2"},
+        "isPerson": false,
+        "status": {"id": "13", "refName": "CUSTOMER-Closed Won"},
+        "balance": 0.00,
+        "creditLimit": 25000.00
+    },
+    {
+        "id": "102",
+        "companyName": "Initech LLC",
+        "email": "info@initech.com",
+        "phone": "555-1002",
+        "subsidiary": {"id": "2"},
+        "salesRep": {"id": "2"},
+        "isPerson": false,
+        "status": {"id": "6", "refName": "CUSTOMER-Lead"},
+        "balance": 0.00,
+        "creditLimit": 10000.00
+    },
+    {
+        "id": "103",
+        "firstName": "Michael",
+        "lastName": "Scott",
+        "email": "michael.scott@email.com",
+        "phone": "555-1003",
+        "subsidiary": {"id": "2"},
+        "salesRep": {"id": "1"},
+        "isPerson": true,
+        "status": {"id": "13", "refName": "CUSTOMER-Closed Won"},
+        "balance": 250.00,
+        "creditLimit": 5000.00
+    },
+    {
+        "id": "104",
+        "companyName": "Stark Industries EU",
+        "email": "orders@stark-eu.com",
+        "phone": "+44-20-5555-0001",
+        "subsidiary": {"id": "3"},
+        "salesRep": {"id": "3"},
+        "isPerson": false,
+        "status": {"id": "13", "refName": "CUSTOMER-Closed Won"},
+        "balance": 5000.00,
+        "creditLimit": 100000.00
+    }
+]

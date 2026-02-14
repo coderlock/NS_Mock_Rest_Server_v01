@@ -1,0 +1,22 @@
+[
+    {
+        "id": "1",
+        "name": "Parent Company",
+        "isinactive": false,
+        "country": "US"
+    },
+    {
+        "id": "2",
+        "name": "US Operations",
+        "parent": {"id": "1"},
+        "isinactive": false,
+        "country": "US"
+    },
+    {
+        "id": "3",
+        "name": "European Division",
+        "parent": {"id": "1"},
+        "isinactive": false,
+        "country": "UK"
+    }
+]

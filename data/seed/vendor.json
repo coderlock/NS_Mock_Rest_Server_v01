@@ -1,0 +1,32 @@
+[
+    {
+        "id": "200",
+        "companyName": "Supplier Co",
+        "email": "sales@supplier.com",
+        "phone": "555-2000",
+        "subsidiary": {"id": "2"},
+        "isinactive": false,
+        "balance": 3500.00,
+        "creditLimit": 25000.00
+    },
+    {
+        "id": "201",
+        "companyName": "Parts Unlimited",
+        "email": "orders@partsunlimited.com",
+        "phone": "555-2001",
+        "subsidiary": {"id": "2"},
+        "isinactive": false,
+        "balance": 0.00,
+        "creditLimit": 50000.00
+    },
+    {
+        "id": "202",
+        "companyName": "European Supplies Ltd",
+        "email": "sales@eu-supplies.co.uk",
+        "phone": "+44-20-5555-2002",
+        "subsidiary": {"id": "3"},
+        "isinactive": false,
+        "balance": 1200.00,
+        "creditLimit": 30000.00
+    }
+]

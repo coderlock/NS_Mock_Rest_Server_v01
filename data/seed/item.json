@@ -1,0 +1,62 @@
+[
+    {
+        "id": "500",
+        "itemId": "WIDGET-001",
+        "displayName": "Standard Widget",
+        "description": "A standard widget for general use",
+        "basePrice": 99.99,
+        "cost": 45.00,
+        "itemType": "inventoryItem",
+        "isinactive": false
+    },
+    {
+        "id": "501",
+        "itemId": "GADGET-001",
+        "displayName": "Premium Gadget",
+        "description": "A premium gadget with advanced features",
+        "basePrice": 249.99,
+        "cost": 120.00,
+        "itemType": "inventoryItem",
+        "isinactive": false
+    },
+    {
+        "id": "502",
+        "itemId": "SVC-INSTALL",
+        "displayName": "Installation Service",
+        "description": "Professional installation service",
+        "basePrice": 150.00,
+        "cost": 75.00,
+        "itemType": "serviceItem",
+        "isinactive": false
+    },
+    {
+        "id": "503",
+        "itemId": "WIDGET-002",
+        "displayName": "Deluxe Widget",
+        "description": "An upgraded widget with extra features",
+        "basePrice": 149.99,
+        "cost": 65.00,
+        "itemType": "inventoryItem",
+        "isinactive": false
+    },
+    {
+        "id": "504",
+        "itemId": "PART-001",
+        "displayName": "Replacement Part A",
+        "description": "Replacement part for widgets",
+        "basePrice": 29.99,
+        "cost": 12.00,
+        "itemType": "inventoryItem",
+        "isinactive": false
+    },
+    {
+        "id": "505",
+        "itemId": "SVC-SUPPORT",
+        "displayName": "Annual Support Contract",
+        "description": "One year of premium support",
+        "basePrice": 499.99,
+        "cost": 100.00,
+        "itemType": "serviceItem",
+        "isinactive": false
+    }
+]

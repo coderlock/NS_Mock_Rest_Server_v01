@@ -1,0 +1,106 @@
+[
+    {
+        "id": "1001",
+        "tranId": "SO-1001",
+        "entity": {"id": "100"},
+        "subsidiary": {"id": "2"},
+        "tranDate": "2024-01-15",
+        "status": {"id": "B", "refName": "Pending Fulfillment"},
+        "memo": "Initial order for Q1",
+        "total": 649.95,
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "500"},
+                    "quantity": 5,
+                    "rate": 99.99,
+                    "amount": 499.95,
+                    "description": "Standard Widget"
+                },
+                {
+                    "line": 2,
+                    "item": {"id": "502"},
+                    "quantity": 1,
+                    "rate": 150.00,
+                    "amount": 150.00,
+                    "description": "Installation Service"
+                }
+            ]
+        }
+    },
+    {
+        "id": "1002",
+        "tranId": "SO-1002",
+        "entity": {"id": "101"},
+        "subsidiary": {"id": "2"},
+        "tranDate": "2024-01-20",
+        "status": {"id": "A", "refName": "Pending Approval"},
+        "memo": "Rush order - priority handling",
+        "total": 499.98,
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "501"},
+                    "quantity": 2,
+                    "rate": 249.99,
+                    "amount": 499.98,
+                    "description": "Premium Gadget"
+                }
+            ]
+        }
+    },
+    {
+        "id": "1003",
+        "tranId": "SO-1003",
+        "entity": {"id": "100"},
+        "subsidiary": {"id": "2"},
+        "tranDate": "2024-01-25",
+        "status": {"id": "B", "refName": "Pending Fulfillment"},
+        "memo": "Follow-up order",
+        "total": 329.97,
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "503"},
+                    "quantity": 2,
+                    "rate": 149.99,
+                    "amount": 299.98,
+                    "description": "Deluxe Widget"
+                },
+                {
+                    "line": 2,
+                    "item": {"id": "504"},
+                    "quantity": 1,
+                    "rate": 29.99,
+                    "amount": 29.99,
+                    "description": "Replacement Part A"
+                }
+            ]
+        }
+    },
+    {
+        "id": "1004",
+        "tranId": "SO-1004",
+        "entity": {"id": "104"},
+        "subsidiary": {"id": "3"},
+        "tranDate": "2024-01-28",
+        "status": {"id": "H", "refName": "Closed"},
+        "memo": "European customer order",
+        "total": 999.90,
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "500"},
+                    "quantity": 10,
+                    "rate": 99.99,
+                    "amount": 999.90,
+                    "description": "Standard Widget (EU)"
+                }
+            ]
+        }
+    }
+]

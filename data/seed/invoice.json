@@ -1,0 +1,84 @@
+[
+    {
+        "id": "2001",
+        "tranId": "INV-2001",
+        "entity": {"id": "100"},
+        "subsidiary": {"id": "2"},
+        "tranDate": "2024-01-30",
+        "dueDate": "2024-02-28",
+        "createdFrom": {"id": "1001"},
+        "status": {"id": "A", "refName": "Open"},
+        "memo": "Invoice for SO-1001",
+        "total": 649.95,
+        "amountRemaining": 649.95,
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "500"},
+                    "quantity": 5,
+                    "rate": 99.99,
+                    "amount": 499.95,
+                    "description": "Standard Widget"
+                },
+                {
+                    "line": 2,
+                    "item": {"id": "502"},
+                    "quantity": 1,
+                    "rate": 150.00,
+                    "amount": 150.00,
+                    "description": "Installation Service"
+                }
+            ]
+        }
+    },
+    {
+        "id": "2002",
+        "tranId": "INV-2002",
+        "entity": {"id": "103"},
+        "subsidiary": {"id": "2"},
+        "tranDate": "2024-02-05",
+        "dueDate": "2024-03-05",
+        "status": {"id": "B", "refName": "Paid In Full"},
+        "memo": "Retail customer invoice",
+        "total": 99.99,
+        "amountRemaining": 0.00,
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "500"},
+                    "quantity": 1,
+                    "rate": 99.99,
+                    "amount": 99.99,
+                    "description": "Standard Widget"
+                }
+            ]
+        }
+    },
+    {
+        "id": "2003",
+        "tranId": "INV-2003",
+        "entity": {"id": "104"},
+        "subsidiary": {"id": "3"},
+        "tranDate": "2024-02-10",
+        "dueDate": "2024-03-10",
+        "createdFrom": {"id": "1004"},
+        "status": {"id": "A", "refName": "Open"},
+        "memo": "Invoice for SO-1004",
+        "total": 999.90,
+        "amountRemaining": 999.90,
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "500"},
+                    "quantity": 10,
+                    "rate": 99.99,
+                    "amount": 999.90,
+                    "description": "Standard Widget (EU)"
+                }
+            ]
+        }
+    }
+]

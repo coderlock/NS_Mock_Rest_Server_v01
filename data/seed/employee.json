@@ -1,0 +1,33 @@
+[
+    {
+        "id": "1",
+        "firstname": "John",
+        "lastname": "Smith",
+        "email": "john.smith@company.com",
+        "phone": "555-0101",
+        "title": "Sales Manager",
+        "subsidiary": {"id": "2"},
+        "isinactive": false
+    },
+    {
+        "id": "2",
+        "firstname": "Jane",
+        "lastname": "Doe",
+        "email": "jane.doe@company.com",
+        "phone": "555-0102",
+        "title": "Sales Representative",
+        "subsidiary": {"id": "2"},
+        "supervisor": {"id": "1"},
+        "isinactive": false
+    },
+    {
+        "id": "3",
+        "firstname": "Robert",
+        "lastname": "Johnson",
+        "email": "robert.johnson@company.com",
+        "phone": "555-0103",
+        "title": "European Sales Director",
+        "subsidiary": {"id": "3"},
+        "isinactive": false
+    }
+]
