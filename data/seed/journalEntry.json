@@ -1,0 +1,28 @@
+[
+    {
+        "id": "8001",
+        "tranId": "JE-8001",
+        "subsidiary": {"id": "2"},
+        "tranDate": "2024-01-31",
+        "memo": "Month-end adjustment",
+        "approved": true,
+        "line": {
+            "items": [
+                {
+                    "line": 1,
+                    "account": {"id": "1000", "refName": "Cash"},
+                    "debit": 1000.00,
+                    "credit": 0.00,
+                    "memo": "Debit cash"
+                },
+                {
+                    "line": 2,
+                    "account": {"id": "2000", "refName": "Revenue"},
+                    "debit": 0.00,
+                    "credit": 1000.00,
+                    "memo": "Credit revenue"
+                }
+            ]
+        }
+    }
+]

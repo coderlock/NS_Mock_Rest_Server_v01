@@ -1,0 +1,25 @@
+[
+    {
+        "id": "4001",
+        "tranId": "IF-4001",
+        "createdFrom": {"id": "1000"},
+        "entity": {"id": "100"},
+        "subsidiary": {"id": "2"},
+        "tranDate": "2024-01-20",
+        "shipDate": "2024-01-21",
+        "status": {"id": "C", "refName": "Shipped"},
+        "shipMethod": {"id": "FEDEX", "refName": "FedEx Ground"},
+        "trackingNumbers": "1234567890",
+        "memo": "Shipped via FedEx",
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "500"},
+                    "quantity": 50,
+                    "orderLine": 1
+                }
+            ]
+        }
+    }
+]

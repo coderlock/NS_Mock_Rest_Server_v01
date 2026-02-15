@@ -1,0 +1,22 @@
+[
+    {
+        "id": "5001",
+        "tranId": "IR-5001",
+        "createdFrom": {"id": "3000"},
+        "entity": {"id": "300"},
+        "subsidiary": {"id": "2"},
+        "tranDate": "2024-01-15",
+        "status": {"id": "B", "refName": "Received"},
+        "memo": "Received items from vendor",
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "500"},
+                    "quantity": 100,
+                    "orderLine": 1
+                }
+            ]
+        }
+    }
+]

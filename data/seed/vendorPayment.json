@@ -1,0 +1,14 @@
+[
+    {
+        "id": "7001",
+        "tranId": "VPMT-7001",
+        "entity": {"id": "300"},
+        "subsidiary": {"id": "2"},
+        "tranDate": "2024-01-25",
+        "paymentMethod": {"id": "1", "refName": "Check"},
+        "checkNum": "2001",
+        "payment": 2500.00,
+        "unapplied": 0.00,
+        "memo": "Payment to vendor"
+    }
+]

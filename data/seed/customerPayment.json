@@ -1,0 +1,45 @@
+[
+    {
+        "id": "6001",
+        "tranId": "PMT-6001",
+        "entity": {"id": "100"},
+        "subsidiary": {"id": "2"},
+        "tranDate": "2024-02-01",
+        "paymentMethod": {"id": "1", "refName": "Check"},
+        "checkNum": "10045",
+        "payment": 1500.00,
+        "unapplied": 0.00,
+        "memo": "Payment for invoices",
+        "apply": {
+            "items": [
+                {
+                    "line": 1,
+                    "doc": {"id": "2001"},
+                    "apply": true,
+                    "amount": 1500.00
+                }
+            ]
+        }
+    },
+    {
+        "id": "6002",
+        "tranId": "PMT-6002",
+        "entity": {"id": "101"},
+        "subsidiary": {"id": "2"},
+        "tranDate": "2024-02-05",
+        "paymentMethod": {"id": "2", "refName": "Wire Transfer"},
+        "payment": 5000.00,
+        "unapplied": 0.00,
+        "memo": "Wire payment",
+        "apply": {
+            "items": [
+                {
+                    "line": 1,
+                    "doc": {"id": "2002"},
+                    "apply": true,
+                    "amount": 5000.00
+                }
+            ]
+        }
+    }
+]

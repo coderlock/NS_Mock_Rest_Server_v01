@@ -31,7 +31,15 @@ class SeedLoader:
         'item',
         'salesOrder',
         'invoice',
-        'purchaseOrder'
+        'purchaseOrder',
+        # Phase 2 record types
+        'contact',
+        'opportunity',
+        'itemFulfillment',
+        'itemReceipt',
+        'customerPayment',
+        'vendorPayment',
+        'journalEntry'
     ]
     
     def __init__(self, conn: sqlite3.Connection, seed_dir: str):
@@ -131,6 +139,21 @@ class SeedLoader:
             self._insert_invoice(record)
         elif record_type == 'purchaseOrder':
             self._insert_purchase_order(record)
+        # Phase 2 record types
+        elif record_type == 'contact':
+            self._insert_contact(record)
+        elif record_type == 'opportunity':
+            self._insert_opportunity(record)
+        elif record_type == 'itemFulfillment':
+            self._insert_item_fulfillment(record)
+        elif record_type == 'itemReceipt':
+            self._insert_item_receipt(record)
+        elif record_type == 'customerPayment':
+            self._insert_customer_payment(record)
+        elif record_type == 'vendorPayment':
+            self._insert_vendor_payment(record)
+        elif record_type == 'journalEntry':
+            self._insert_journal_entry(record)
     
     def _insert_subsidiary(self, record: Dict) -> None:
         """Insert a subsidiary record."""
@@ -320,6 +343,183 @@ class SeedLoader:
                 line.get('description')
             ))
     
+    def _insert_contact(self, record: Dict) -> None:
+        """Insert a contact record."""
+        self.conn.execute('''
+            INSERT INTO contact (id, firstname, lastname, email, phone, 
+                                company_id, title, isinactive)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('firstName'),
+            record.get('lastName'),
+            record.get('email'),
+            record.get('phone'),
+            self._get_ref_id(record.get('customer') or record.get('company')),
+            record.get('title'),
+            1 if record.get('isInactive') else 0
+        ))
+    
+    def _insert_opportunity(self, record: Dict) -> None:
+        """Insert an opportunity record."""
+        self.conn.execute('''
+            INSERT INTO opportunity (id, tranid, title, entity_id, salesrep_id,
+                                    projectedtotal, expectedclosedate, 
+                                    probability, status_id, subsidiary_id, trandate)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('tranId'),
+            record.get('title'),
+            self._get_ref_id(record.get('entity') or record.get('customer')),
+            self._get_ref_id(record.get('salesRep') or record.get('employee')),
+            record.get('projectedTotal', 0),
+            record.get('projectedEnd') or record.get('expectedCloseDate'),
+            record.get('probability', 0),
+            record.get('status'),
+            self._get_ref_id(record.get('subsidiary')),
+            record.get('tranDate')
+        ))
+        
+        # Insert line items
+        self._insert_lines('opportunityline', 'opportunity_id', record['id'],
+                          record.get('item', {}).get('items', []))
+    
+    def _insert_item_fulfillment(self, record: Dict) -> None:
+        """Insert an item fulfillment record."""
+        self.conn.execute('''
+            INSERT INTO itemfulfillment (id, tranid, trandate, createdfrom_id,
+                                        entity_id, subsidiary_id, status_id,
+                                        shipmethod_id, trackingnumbers, memo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('tranId'),
+            record.get('tranDate'),
+            self._get_ref_id(record.get('createdFrom')),
+            self._get_ref_id(record.get('entity') or record.get('customer')),
+            self._get_ref_id(record.get('subsidiary')),
+            record.get('shipStatus'),
+            record.get('shipMethod'),
+            record.get('trackingNumber') or record.get('trackingNumbers'),
+            record.get('memo')
+        ))
+        
+        # Insert line items
+        self._insert_lines('itemfulfillmentline', 'itemfulfillment_id', record['id'],
+                          record.get('item', {}).get('items', []))
+    
+    def _insert_item_receipt(self, record: Dict) -> None:
+        """Insert an item receipt record."""
+        self.conn.execute('''
+            INSERT INTO itemreceipt (id, tranid, trandate, createdfrom_id,
+                                    entity_id, subsidiary_id, memo)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('tranId'),
+            record.get('tranDate'),
+            self._get_ref_id(record.get('createdFrom')),
+            self._get_ref_id(record.get('entity') or record.get('vendor')),
+            self._get_ref_id(record.get('subsidiary')),
+            record.get('memo')
+        ))
+        
+        # Insert line items
+        self._insert_lines('itemreceiptline', 'itemreceipt_id', record['id'],
+                          record.get('item', {}).get('items', []))
+    
+    def _insert_customer_payment(self, record: Dict) -> None:
+        """Insert a customer payment record."""
+        self.conn.execute('''
+            INSERT INTO customerpayment (id, tranid, trandate, entity_id,
+                                        subsidiary_id, payment, paymentmethod_id,
+                                        checknum, memo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('tranId'),
+            record.get('tranDate'),
+            self._get_ref_id(record.get('entity') or record.get('customer')),
+            self._get_ref_id(record.get('subsidiary')),
+            record.get('payment', 0),
+            record.get('paymentMethod'),
+            record.get('checkNum'),
+            record.get('memo')
+        ))
+        
+        # Insert apply lines
+        for apply_line in record.get('apply', {}).get('items', []):
+            self.conn.execute('''
+                INSERT INTO customerpaymentapply (customerpayment_id, line,
+                                                  doc_id, amount)
+                VALUES (?, ?, ?, ?)
+            ''', (
+                record['id'],
+                apply_line.get('line'),
+                self._get_ref_id(apply_line.get('doc')),
+                apply_line.get('amount', 0)
+            ))
+    
+    def _insert_vendor_payment(self, record: Dict) -> None:
+        """Insert a vendor payment record."""
+        self.conn.execute('''
+            INSERT INTO vendorpayment (id, tranid, trandate, entity_id,
+                                      subsidiary_id, payment, paymentmethod_id,
+                                      checknum, memo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('tranId'),
+            record.get('tranDate'),
+            self._get_ref_id(record.get('entity') or record.get('vendor')),
+            self._get_ref_id(record.get('subsidiary')),
+            record.get('payment', 0),
+            record.get('paymentMethod'),
+            record.get('checkNum'),
+            record.get('memo')
+        ))
+        
+        # Insert apply lines
+        for apply_line in record.get('apply', {}).get('items', []):
+            self.conn.execute('''
+                INSERT INTO vendorpaymentapply (vendorpayment_id, line,
+                                               amount)
+                VALUES (?, ?, ?)
+            ''', (
+                record['id'],
+                apply_line.get('line'),
+                apply_line.get('amount', 0)
+            ))
+    
+    def _insert_journal_entry(self, record: Dict) -> None:
+        """Insert a journal entry record."""
+        self.conn.execute('''
+            INSERT INTO journalentry (id, tranid, trandate, subsidiary_id, memo)
+            VALUES (?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('tranId'),
+            record.get('tranDate'),
+            self._get_ref_id(record.get('subsidiary')),
+            record.get('memo')
+        ))
+        
+        # Insert line items
+        for line in record.get('line', {}).get('items', []):
+            self.conn.execute('''
+                INSERT INTO journalentryline (journalentry_id, line, account,
+                                             debit, credit, memo)
+                VALUES (?, ?, ?, ?, ?, ?)
+            ''', (
+                record['id'],
+                line.get('line'),
+                line.get('account'),
+                line.get('debit', 0),
+                line.get('credit', 0),
+                line.get('memo')
+            ))
+    
     def _get_ref_id(self, ref: Any) -> Optional[str]:
         """Extract ID from a reference field."""
         if ref is None:
@@ -327,3 +527,272 @@ class SeedLoader:
         if isinstance(ref, dict):
             return ref.get('id')
         return ref
+    
+    # Phase 2 insert methods
+    
+    def _insert_contact(self, record: Dict) -> None:
+        """Insert a contact record."""
+        self.conn.execute('''
+            INSERT INTO contact (id, entityid, firstname, lastname, email, phone,
+                                mobilephone, fax, title, company_id, company_type,
+                                subsidiary_id, isinactive, isprimary)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('entityId'),
+            record.get('firstName'),
+            record.get('lastName'),
+            record.get('email'),
+            record.get('phone'),
+            record.get('mobilePhone'),
+            record.get('fax'),
+            record.get('title'),
+            self._get_ref_id(record.get('company')),
+            record.get('companyType'),
+            self._get_ref_id(record.get('subsidiary')),
+            1 if record.get('isInactive') else 0,
+            1 if record.get('isPrimary') else 0
+        ))
+    
+    def _insert_opportunity(self, record: Dict) -> None:
+        """Insert an opportunity record with lines."""
+        status = record.get('status', {})
+        self.conn.execute('''
+            INSERT INTO opportunity (id, tranid, title, entity_id, subsidiary_id,
+                                    salesrep_id, status_id, status_refname,
+                                    probability, projectedtotal, weightedtotal,
+                                    expectedclosedate, actualclosedate, memo, trandate)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('tranId'),
+            record.get('title'),
+            self._get_ref_id(record.get('entity')),
+            self._get_ref_id(record.get('subsidiary')),
+            self._get_ref_id(record.get('salesRep')),
+            status.get('id'),
+            status.get('refName'),
+            record.get('probability', 0),
+            record.get('projectedTotal', 0),
+            record.get('weightedTotal', 0),
+            record.get('expectedCloseDate'),
+            record.get('actualCloseDate'),
+            record.get('memo'),
+            record.get('tranDate')
+        ))
+        
+        # Insert line items
+        for line in record.get('item', {}).get('items', []):
+            self.conn.execute('''
+                INSERT INTO opportunityline (opportunity_id, line, item_id,
+                                            quantity, rate, amount, description)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            ''', (
+                record['id'],
+                line.get('line'),
+                self._get_ref_id(line.get('item')),
+                line.get('quantity', 0),
+                line.get('rate', 0),
+                line.get('amount', 0),
+                line.get('description')
+            ))
+    
+    def _insert_item_fulfillment(self, record: Dict) -> None:
+        """Insert an item fulfillment record with lines."""
+        status = record.get('status', {})
+        shipmethod = record.get('shipMethod', {})
+        self.conn.execute('''
+            INSERT INTO itemfulfillment (id, tranid, trandate, createdfrom_id,
+                                        entity_id, subsidiary_id, shipdate,
+                                        status_id, status_refname,
+                                        shipmethod_id, shipmethod_refname,
+                                        shipaddress, trackingnumbers, memo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('tranId'),
+            record.get('tranDate'),
+            self._get_ref_id(record.get('createdFrom')),
+            self._get_ref_id(record.get('entity')),
+            self._get_ref_id(record.get('subsidiary')),
+            record.get('shipDate'),
+            status.get('id'),
+            status.get('refName'),
+            shipmethod.get('id'),
+            shipmethod.get('refName'),
+            record.get('shipAddress'),
+            record.get('trackingNumbers'),
+            record.get('memo')
+        ))
+        
+        # Insert line items
+        for line in record.get('item', {}).get('items', []):
+            self.conn.execute('''
+                INSERT INTO itemfulfillmentline (itemfulfillment_id, line,
+                                                item_id, quantity, orderline,
+                                                serialnumbers, location_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            ''', (
+                record['id'],
+                line.get('line'),
+                self._get_ref_id(line.get('item')),
+                line.get('quantity', 0),
+                line.get('orderLine'),
+                line.get('serialNumbers'),
+                self._get_ref_id(line.get('location'))
+            ))
+    
+    def _insert_item_receipt(self, record: Dict) -> None:
+        """Insert an item receipt record with lines."""
+        status = record.get('status', {})
+        self.conn.execute('''
+            INSERT INTO itemreceipt (id, tranid, trandate, createdfrom_id,
+                                    entity_id, subsidiary_id, status_id,
+                                    status_refname, memo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('tranId'),
+            record.get('tranDate'),
+            self._get_ref_id(record.get('createdFrom')),
+            self._get_ref_id(record.get('entity')),
+            self._get_ref_id(record.get('subsidiary')),
+            status.get('id'),
+            status.get('refName'),
+            record.get('memo')
+        ))
+        
+        # Insert line items
+        for line in record.get('item', {}).get('items', []):
+            self.conn.execute('''
+                INSERT INTO itemreceiptline (itemreceipt_id, line, item_id,
+                                            quantity, orderline, serialnumbers,
+                                            location_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            ''', (
+                record['id'],
+                line.get('line'),
+                self._get_ref_id(line.get('item')),
+                line.get('quantity', 0),
+                line.get('orderLine'),
+                line.get('serialNumbers'),
+                self._get_ref_id(line.get('location'))
+            ))
+    
+    def _insert_customer_payment(self, record: Dict) -> None:
+        """Insert a customer payment record with applied items."""
+        paymentmethod = record.get('paymentMethod', {})
+        self.conn.execute('''
+            INSERT INTO customerpayment (id, tranid, trandate, entity_id,
+                                        subsidiary_id, paymentmethod_id,
+                                        paymentmethod_refname, account_id,
+                                        checknum, payment, unapplied, memo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('tranId'),
+            record.get('tranDate'),
+            self._get_ref_id(record.get('entity')),
+            self._get_ref_id(record.get('subsidiary')),
+            paymentmethod.get('id'),
+            paymentmethod.get('refName'),
+            self._get_ref_id(record.get('account')),
+            record.get('checkNum'),
+            record.get('payment', 0),
+            record.get('unapplied', 0),
+            record.get('memo')
+        ))
+        
+        # Insert apply items
+        for apply in record.get('apply', {}).get('items', []):
+            self.conn.execute('''
+                INSERT INTO customerpaymentapply (customerpayment_id, line,
+                                                  doc_id, amount, apply)
+                VALUES (?, ?, ?, ?, ?)
+            ''', (
+                record['id'],
+                apply.get('line'),
+                self._get_ref_id(apply.get('doc')),
+                apply.get('amount', 0),
+                1 if apply.get('apply') else 0
+            ))
+    
+    def _insert_vendor_payment(self, record: Dict) -> None:
+        """Insert a vendor payment record with applied items."""
+        paymentmethod = record.get('paymentMethod', {})
+        self.conn.execute('''
+            INSERT INTO vendorpayment (id, tranid, trandate, entity_id,
+                                      subsidiary_id, paymentmethod_id,
+                                      paymentmethod_refname, account_id,
+                                      checknum, payment, unapplied, memo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('tranId'),
+            record.get('tranDate'),
+            self._get_ref_id(record.get('entity')),
+            self._get_ref_id(record.get('subsidiary')),
+            paymentmethod.get('id'),
+            paymentmethod.get('refName'),
+            self._get_ref_id(record.get('account')),
+            record.get('checkNum'),
+            record.get('payment', 0),
+            record.get('unapplied', 0),
+            record.get('memo')
+        ))
+        
+        # Insert apply items
+        for apply in record.get('apply', {}).get('items', []):
+            self.conn.execute('''
+                INSERT INTO vendorpaymentapply (vendorpayment_id, line,
+                                               doc_id, amount, apply)
+                VALUES (?, ?, ?, ?, ?)
+            ''', (
+                record['id'],
+                apply.get('line'),
+                self._get_ref_id(apply.get('doc')),
+                apply.get('amount', 0),
+                1 if apply.get('apply') else 0
+            ))
+    
+    def _insert_journal_entry(self, record: Dict) -> None:
+        """Insert a journal entry record with lines."""
+        self.conn.execute('''
+            INSERT INTO journalentry (id, tranid, trandate, subsidiary_id, memo,
+                                     approved, reversaldate, reversaldefer)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            record['id'],
+            record.get('tranId'),
+            record.get('tranDate'),
+            self._get_ref_id(record.get('subsidiary')),
+            record.get('memo'),
+            1 if record.get('approved', True) else 0,
+            record.get('reversalDate'),
+            1 if record.get('reversalDefer') else 0
+        ))
+        
+        # Insert line items
+        for line in record.get('line', {}).get('items', []):
+            account = line.get('account', {})
+            entity = line.get('entity', {})
+            self.conn.execute('''
+                INSERT INTO journalentryline (journalentry_id, line, account_id,
+                                             account_refname, debit, credit, memo,
+                                             entity_id, entity_type, department_id,
+                                             class_id, location_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (
+                record['id'],
+                line.get('line'),
+                account.get('id'),
+                account.get('refName'),
+                line.get('debit', 0),
+                line.get('credit', 0),
+                line.get('memo'),
+                entity.get('id'),
+                entity.get('type'),
+                self._get_ref_id(line.get('department')),
+                self._get_ref_id(line.get('class')),
+                self._get_ref_id(line.get('location'))
+            ))

@@ -1,0 +1,45 @@
+[
+    {
+        "id": "1001",
+        "entityId": "Alice Johnson",
+        "firstName": "Alice",
+        "lastName": "Johnson",
+        "email": "alice.johnson@email.com",
+        "phone": "555-1001",
+        "mobilePhone": "555-1001-M",
+        "title": "Purchasing Manager",
+        "company": {"id": "100"},
+        "companyType": "customer",
+        "subsidiary": {"id": "1"},
+        "isPrimary": true,
+        "isInactive": false
+    },
+    {
+        "id": "1002",
+        "entityId": "Bob Williams",
+        "firstName": "Bob",
+        "lastName": "Williams",
+        "email": "bob.williams@email.com",
+        "phone": "555-1002",
+        "title": "Accounts Payable",
+        "company": {"id": "100"},
+        "companyType": "customer",
+        "subsidiary": {"id": "1"},
+        "isPrimary": false,
+        "isInactive": false
+    },
+    {
+        "id": "1003",
+        "entityId": "Carol Davis",
+        "firstName": "Carol",
+        "lastName": "Davis",
+        "email": "carol.davis@email.com",
+        "phone": "555-2001",
+        "title": "VP Operations",
+        "company": {"id": "101"},
+        "companyType": "customer",
+        "subsidiary": {"id": "1"},
+        "isPrimary": true,
+        "isInactive": false
+    }
+]

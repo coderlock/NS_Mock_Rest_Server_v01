@@ -7,6 +7,7 @@ Implements REST API for CRUD operations on records.
 import logging
 from flask import Blueprint, jsonify, request
 from data.store import get_store
+from data.filter_parser import FilterParser
 from auth import require_auth
 
 
@@ -24,18 +25,28 @@ def list_records(record_type: str):
     Query Parameters:
         limit: Maximum records (default: 100)
         offset: Records to skip (default: 0)
-        q: Filter expression (field=value AND field2=value2)
+        q: Filter expression (supports operators like GT, CONTAINS, etc.)
+           Examples:
+           - balance GT 1000
+           - companyName CONTAINS "Corp"
+           - balance GT 1000 AND subsidiary_id IS 2
     """
     store = get_store()
     
     limit = request.args.get('limit', 100, type=int)
     offset = request.args.get('offset', 0, type=int)
-    filters = _parse_filter_expression(request.args.get('q'))
+    filter_expr = request.args.get('q', '')
     
-    logger.info(f"Listing {record_type} with limit={limit}, offset={offset}")
+    logger.info(f"Listing {record_type} with limit={limit}, offset={offset}, filter={filter_expr}")
     
-    records = store.query(record_type, filters=filters, limit=limit, offset=offset)
-    total = store.get_record_count(record_type)
+    # Parse filter expression if provided
+    parsed_filter = None
+    if filter_expr:
+        parser = FilterParser()
+        parsed_filter = parser.parse(filter_expr)
+    
+    records = store.query(record_type, parsed_filter=parsed_filter, limit=limit, offset=offset)
+    total = store.get_record_count(record_type, parsed_filter=parsed_filter)
     
     return jsonify({
         'links': [{'rel': 'self', 'href': f'/services/rest/record/v1/{record_type}'}],

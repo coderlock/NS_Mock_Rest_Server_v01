@@ -686,6 +686,521 @@ OAuth realm="TSTDRV123456", oauth_consumer_key="mock_consumer_key", oauth_token=
 
 ---
 
+## SuiteQL Tests
+
+⚠️ **IMPORTANT: All SuiteQL queries MUST use the POST method!** ⚠️
+
+All SuiteQL queries use the **POST** method on the `/services/rest/query/v1/suiteql` endpoint.
+
+### Test 13: Basic SuiteQL Query
+
+### Create the Request
+
+1. Click **"Add request"**
+2. Name: **"SuiteQL - List Customers"**
+
+### Configure the Request
+
+1. Method: **POST** ⬅️ **Must be POST, not GET!**
+2. URL: `http://localhost:8080/services/rest/query/v1/suiteql`
+   - Or: `{{baseUrl}}/services/rest/query/v1/suiteql`
+3. Click **"Body"** tab → **"raw"** → **"JSON"**
+4. Enter:
+```json
+{
+    "q": "SELECT id, companyname, email, phone FROM customer"
+}
+```
+5. Click **"Send"**
+
+### Expected Response
+
+**Status: 200 OK**
+```json
+{
+    "items": [
+        {
+            "id": "1",
+            "companyname": "Acme Corporation",
+            "email": "contact@acme.com",
+            "phone": "555-0100"
+        },
+        {
+            "id": "2",
+            "companyname": "Beta Industries",
+            "email": "info@betaindustries.com",
+            "phone": "555-0101"
+        }
+        // ... more customers
+    ],
+    "links": [
+        {
+            "rel": "self",
+            "href": "http://localhost:8080/services/rest/query/v1/suiteql"
+        }
+    ],
+    "count": 5,
+    "hasMore": false,
+    "offset": 0,
+    "totalResults": 5
+}
+```
+
+✅ **SuiteQL returns query results in a standard format!**
+
+---
+
+### Test 14: SuiteQL with WHERE Clause
+
+### Create the Request
+
+1. Click **"Add request"**
+2. Name: **"SuiteQL - Filter Customers"**
+
+### Configure the Request
+
+1. Method: **POST**
+2. URL: `{{baseUrl}}/services/rest/query/v1/suiteql`
+3. Body (JSON):
+```json
+{
+    "q": "SELECT id, companyname, email FROM customer WHERE companyname LIKE '%Corp%'"
+}
+```
+4. Click **"Send"**
+
+### Expected Response
+
+**Status: 200 OK**
+```json
+{
+    "items": [
+        {
+            "id": "1",
+            "companyname": "Acme Corporation",
+            "email": "contact@acme.com"
+        }
+    ],
+    "count": 1,
+    "totalResults": 1,
+    "hasMore": false,
+    "offset": 0
+}
+```
+
+✅ **WHERE clause filters results correctly!**
+
+---
+
+### Test 15: SuiteQL with JOIN
+
+### Create the Request
+
+1. Click **"Add request"**
+2. Name: **"SuiteQL - Join Customers and Subsidiaries"**
+
+### Configure the Request
+
+1. Method: **POST**
+2. URL: `{{baseUrl}}/services/rest/query/v1/suiteql`
+3. Body (JSON):
+```json
+{
+    "q": "SELECT c.id, c.companyname, s.name as subsidiary_name FROM customer c INNER JOIN subsidiary s ON c.subsidiary_id = s.id"
+}
+```
+4. Click **"Send"**
+
+### Expected Response
+
+**Status: 200 OK**
+```json
+{
+    "items": [
+        {
+            "id": "1",
+            "companyname": "Acme Corporation",
+            "subsidiary_name": "Parent Company"
+        },
+        {
+            "id": "2",
+            "companyname": "Beta Industries",
+            "subsidiary_name": "Parent Company"
+        }
+        // ... more results
+    ],
+    "count": 5,
+    "totalResults": 5,
+    "hasMore": false,
+    "offset": 0
+}
+```
+
+✅ **JOINs work to combine data from multiple tables!**
+
+---
+
+### Test 16: SuiteQL with ORDER BY
+
+### Create the Request
+
+1. Click **"Add request"**
+2. Name: **"SuiteQL - Sort Customers"**
+
+### Configure the Request
+
+1. Method: **POST**
+2. URL: `{{baseUrl}}/services/rest/query/v1/suiteql`
+3. Body (JSON):
+```json
+{
+    "q": "SELECT id, companyname, email FROM customer ORDER BY companyname"
+}
+```
+4. Click **"Send"**
+
+### Expected Response
+
+**Status: 200 OK**
+- Results will be sorted alphabetically by company name
+- First record should be "Acme Corporation"
+
+✅ **ORDER BY sorts results correctly!**
+
+---
+
+### Test 17: SuiteQL with Pagination
+
+### Create the Request
+
+1. Click **"Add request"**
+2. Name: **"SuiteQL - Paginated Results"**
+
+### Configure the Request
+
+1. Method: **POST**
+2. URL: `{{baseUrl}}/services/rest/query/v1/suiteql?limit=2&offset=0`
+   - Note the query parameters!
+3. Body (JSON):
+```json
+{
+    "q": "SELECT id, companyname FROM customer ORDER BY id"
+}
+```
+4. Click **"Send"**
+
+### Expected Response (First Page)
+
+**Status: 200 OK**
+```json
+{
+    "items": [
+        {
+            "id": "1",
+            "companyname": "Acme Corporation"
+        },
+        {
+            "id": "2",
+            "companyname": "Beta Industries"
+        }
+    ],
+    "count": 2,
+    "totalResults": 5,
+    "hasMore": true,
+    "offset": 0
+}
+```
+
+✅ **Notice: hasMore is true because there are more results!**
+
+### Get Next Page
+
+Change URL to: `{{baseUrl}}/services/rest/query/v1/suiteql?limit=2&offset=2`
+
+This will return records 3 and 4.
+
+---
+
+### Test 18: SuiteQL - Query Sales Orders
+
+### Create the Request
+
+1. Click **"Add request"**
+2. Name: **"SuiteQL - Sales Orders with Details"**
+
+### Configure the Request
+
+1. Method: **POST**
+2. URL: `{{baseUrl}}/services/rest/query/v1/suiteql`
+3. Body (JSON):
+```json
+{
+    "q": "SELECT so.id, so.tranid, so.trandate, so.status, c.companyname as customer_name FROM salesorder so INNER JOIN customer c ON so.entity_id = c.id WHERE so.status = 'Pending Approval'"
+}
+```
+4. Click **"Send"**
+
+### Expected Response
+
+**Status: 200 OK**
+```json
+{
+    "items": [
+        {
+            "id": "1",
+            "tranid": "SO-001",
+            "trandate": "2024-01-15",
+            "status": "Pending Approval",
+            "customer_name": "Acme Corporation"
+        }
+        // ... more pending sales orders
+    ],
+    "count": 2,
+    "totalResults": 2,
+    "hasMore": false,
+    "offset": 0
+}
+```
+
+✅ **Complex queries with joins and filters work together!**
+
+---
+
+### Test 19: SuiteQL with Multiple Conditions
+
+### Create the Request
+
+1. Click **"Add request"**
+2. Name: **"SuiteQL - Complex WHERE Clause"**
+
+### Configure the Request
+
+1. Method: **POST**
+2. URL: `{{baseUrl}}/services/rest/query/v1/suiteql`
+3. Body (JSON):
+```json
+{
+    "q": "SELECT id, companyname, balance, creditlimit FROM customer WHERE balance > 0 AND creditlimit >= 10000"
+}
+```
+4. Click **"Send"**
+
+### Expected Response
+
+**Status: 200 OK**
+- Returns only customers with both positive balance AND credit limit >= 10000
+- May return 0 results if no customers meet both criteria
+
+✅ **Multiple conditions with AND work correctly!**
+
+---
+
+### Test 20: SuiteQL with IN Operator
+
+### Create the Request
+
+1. Click **"Add request"**
+2. Name: **"SuiteQL - IN Operator"**
+
+### Configure the Request
+
+1. Method: **POST**
+2. URL: `{{baseUrl}}/services/rest/query/v1/suiteql`
+3. Body (JSON):
+```json
+{
+    "q": "SELECT id, name FROM subsidiary WHERE id IN (1, 2, 3)"
+}
+```
+4. Click **"Send"**
+
+### Expected Response
+
+**Status: 200 OK**
+```json
+{
+    "items": [
+        {
+            "id": "1",
+            "name": "Parent Company"
+        },
+        {
+            "id": "2",
+            "name": "US Subsidiary"
+        },
+        {
+            "id": "3",
+            "name": "EU Subsidiary"
+        }
+    ],
+    "count": 3,
+    "totalResults": 3,
+    "hasMore": false,
+    "offset": 0
+}
+```
+
+✅ **IN operator filters by multiple values!**
+
+---
+
+### Test 21: SuiteQL with CamelCase Fields
+
+SuiteQL automatically translates NetSuite-style camelCase field names.
+
+### Create the Request
+
+1. Click **"Add request"**
+2. Name: **"SuiteQL - CamelCase Fields"**
+
+### Configure the Request
+
+1. Method: **POST**
+2. URL: `{{baseUrl}}/services/rest/query/v1/suiteql`
+3. Body (JSON):
+```json
+{
+    "q": "SELECT id, companyName, firstName, lastName FROM employee"
+}
+```
+4. Click **"Send"**
+
+### Expected Response
+
+**Status: 200 OK**
+```json
+{
+    "items": [
+        {
+            "id": "1",
+            "companyname": "Parent Company",
+            "firstname": "John",
+            "lastname": "Smith"
+        }
+        // ... more employees
+    ],
+    "count": 3,
+    "totalResults": 3
+}
+```
+
+✅ **Field names are translated: companyName → companyname, firstName → firstname**
+
+---
+
+### Test 22: SuiteQL Error - Missing Query
+
+### Create the Request
+
+1. Click **"Add request"**
+2. Name: **"SuiteQL - Error Missing Query"**
+
+### Configure the Request
+
+1. Method: **POST**
+2. URL: `{{baseUrl}}/services/rest/query/v1/suiteql`
+3. Body (JSON):
+```json
+{
+    "query": "SELECT * FROM customer"
+}
+```
+   - **Note: Wrong field name! Should be "q" not "query"**
+4. Click **"Send"**
+
+### Expected Response
+
+**Status: 400 Bad Request**
+```json
+{
+    "type": "https://www.netsuite.com/problems/missing-query",
+    "title": "Missing Query",
+    "status": 400,
+    "detail": "Request body must contain \"q\" field with SuiteQL query"
+}
+```
+
+✅ **Validation catches missing query field!**
+
+---
+
+### Test 23: SuiteQL Error - SQL Injection Protection
+
+### Create the Request
+
+1. Click **"Add request"**
+2. Name: **"SuiteQL - Security Test"**
+
+### Configure the Request
+
+1. Method: **POST**
+2. URL: `{{baseUrl}}/services/rest/query/v1/suiteql`
+3. Body (JSON):
+```json
+{
+    "q": "SELECT id FROM customer; DROP TABLE customer;"
+}
+```
+   - **Attempting SQL injection!**
+4. Click **"Send"**
+
+### Expected Response
+
+**Status: 403 Forbidden**
+```json
+{
+    "type": "https://www.netsuite.com/problems/forbidden-query",
+    "title": "Query Not Permitted",
+    "status": 403,
+    "detail": "Query contains forbidden operations: DROP"
+}
+```
+
+✅ **Security validation blocks dangerous queries!**
+
+---
+
+### SuiteQL Query Examples Reference
+
+Here are more query examples you can try:
+
+**Get all items with price > 100:**
+```json
+{
+    "q": "SELECT id, name, baseprice FROM item WHERE baseprice > 100"
+}
+```
+
+**Get invoices with their amounts:**
+```json
+{
+    "q": "SELECT id, tranid, trandate, total FROM invoice ORDER BY trandate DESC"
+}
+```
+
+**Get vendors by subsidiary:**
+```json
+{
+    "q": "SELECT v.id, v.companyname, s.name as subsidiary FROM vendor v INNER JOIN subsidiary s ON v.subsidiary_id = s.id"
+}
+```
+
+**Count records by subsidiary:**
+```json
+{
+    "q": "SELECT subsidiary_id, COUNT(*) as customer_count FROM customer GROUP BY subsidiary_id"
+}
+```
+
+**Get purchase orders with vendor info:**
+```json
+{
+    "q": "SELECT po.tranid, po.trandate, v.companyname as vendor_name FROM purchaseorder po INNER JOIN vendor v ON po.entity_id = v.id"
+}
+```
+
+---
+
 ## Quick Test All Record Types
 
 Create these GET requests to test all available record types:
@@ -840,6 +1355,22 @@ To import a saved collection:
 
 ---
 
+### Issue: 405 Method Not Allowed (SuiteQL)
+
+**Problem:** SuiteQL endpoint returns 405 Method Not Allowed
+
+**Solution:**
+1. **Check HTTP method is POST** (not GET)
+   - SuiteQL MUST use POST method
+   - Look at the dropdown to the left of the URL - it should say **POST**
+2. Verify you have a JSON body with the "q" field
+3. Make sure Content-Type header is `application/json`
+4. URL should be: `/services/rest/query/v1/suiteql`
+
+**Common mistake:** Creating the request and forgetting to change from GET to POST!
+
+---
+
 ## Watching Server Logs
 
 While testing in Postman, watch the PowerShell window where the server is running.
@@ -881,10 +1412,41 @@ After testing with Postman:
 | `/services/rest/record/v1/{type}/{id}` | PATCH | ✅ Yes | Update record |
 | `/services/rest/record/v1/{type}/{id}` | DELETE | ✅ Yes | Delete record |
 | `/services/rest/record/v1/{type}/{id}/{sublist}` | GET | ✅ Yes | Get sublist |
+| `/services/rest/query/v1/suiteql` | POST | ✅ Yes | Execute SuiteQL query |
 
 ### Record Types
 
 `subsidiary`, `employee`, `customer`, `vendor`, `item`, `salesOrder`, `invoice`, `purchaseOrder`
+
+### SuiteQL Tables
+
+`customer`, `vendor`, `employee`, `item`, `subsidiary`, `transaction`, `salesorder`, `invoice`, `purchaseorder`, `contact`, `opportunity`, `itemfulfillment`, `itemreceipt`, `customerpayment`, `vendorpayment`, `journalentry`
+
+### SuiteQL Query Format
+
+**Request Body:**
+```json
+{
+    "q": "SELECT field1, field2 FROM table WHERE condition"
+}
+```
+
+**Query Parameters (optional):**
+- `limit`: Max rows to return (1-10000, default: 1000)
+- `offset`: Rows to skip for pagination (default: 0)
+
+**Supported SQL Features:**
+- SELECT with specific fields or `*`
+- WHERE with operators: `=`, `>`, `<`, `>=`, `<=`, `<>`, `LIKE`, `IN`, `IS NULL`
+- AND/OR logical operators
+- INNER JOIN, LEFT JOIN
+- ORDER BY (ASC/DESC)
+- GROUP BY (basic aggregations)
+- Table aliases (e.g., `FROM customer c`)
+
+**Field Name Translation:**
+- camelCase fields auto-translate to lowercase (e.g., `companyName` → `companyname`)
+- Reference fields map to `_id` columns (e.g., `subsidiary` → `subsidiary_id` in WHERE clauses)
 
 ### Required Headers (for authenticated endpoints)
 

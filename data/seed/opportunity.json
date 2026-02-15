@@ -1,0 +1,61 @@
+[
+    {
+        "id": "3001",
+        "tranId": "OPTY-3001",
+        "title": "Q2 Widget Expansion",
+        "entity": {"id": "100"},
+        "subsidiary": {"id": "1"},
+        "salesRep": {"id": "1"},
+        "status": {"id": "A", "refName": "In Progress"},
+        "probability": 75.0,
+        "projectedTotal": 15000.00,
+        "weightedTotal": 11250.00,
+        "expectedCloseDate": "2024-06-30",
+        "memo": "Customer interested in expanding widget order",
+        "tranDate": "2024-03-15",
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "500"},
+                    "quantity": 100,
+                    "rate": 99.99,
+                    "amount": 9999.00
+                },
+                {
+                    "line": 2,
+                    "item": {"id": "501"},
+                    "quantity": 50,
+                    "rate": 100.02,
+                    "amount": 5001.00
+                }
+            ]
+        }
+    },
+    {
+        "id": "3002",
+        "tranId": "OPTY-3002",
+        "title": "New Client Engagement",
+        "entity": {"id": "101"},
+        "subsidiary": {"id": "1"},
+        "salesRep": {"id": "2"},
+        "status": {"id": "B", "refName": "Proposal"},
+        "probability": 50.0,
+        "projectedTotal": 25000.00,
+        "weightedTotal": 12500.00,
+        "expectedCloseDate": "2024-05-15",
+        "memo": "Initial engagement with prospect",
+        "tranDate": "2024-02-20",
+        "item": {
+            "items": [
+                {
+                    "line": 1,
+                    "item": {"id": "500"},
+                    "quantity": 250,
+                    "rate": 99.99,
+                    "amount": 24997.50
+                }
+            ]
+        }
+    }
+]

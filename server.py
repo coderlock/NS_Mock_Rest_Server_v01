@@ -57,7 +57,9 @@ def create_app(config_class: Config = None) -> Flask:
     
     # Register blueprints
     from api import record_bp
+    from api.suiteql_api import suiteql_bp
     app.register_blueprint(record_bp, url_prefix='/services/rest/record/v1')
+    app.register_blueprint(suiteql_bp, url_prefix='/services/rest/query/v1')
     logger.info("API blueprints registered")
     
     # Health check endpoint
@@ -68,10 +70,11 @@ def create_app(config_class: Config = None) -> Flask:
         return jsonify({
             'status': 'healthy',
             'mock': True,
-            'version': '1.0.0',
-            'phase': 1,
+            'version': '2.0.0',
+            'phase': 2,
             'storage': 'sqlite',
-            'recordTypes': store.get_record_types()
+            'recordTypes': store.get_record_types(),
+            'features': ['record-api', 'suiteql', 'advanced-filtering', 'saved-searches']
         })
     
     # Mock credentials endpoint

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Any
 
 from data.seed_loader import SeedLoader
+from data.filter_parser import FilterExpression, FilterParser
 
 
 logger = logging.getLogger(__name__)
@@ -97,22 +98,63 @@ class DataStore:
         'salesorder': 'salesorder',
         'invoice': 'invoice',
         'purchaseOrder': 'purchaseorder',
-        'purchaseorder': 'purchaseorder'
+        'purchaseorder': 'purchaseorder',
+        # Phase 2 record types
+        'contact': 'contact',
+        'opportunity': 'opportunity',
+        'itemFulfillment': 'itemfulfillment',
+        'itemfulfillment': 'itemfulfillment',
+        'itemReceipt': 'itemreceipt',
+        'itemreceipt': 'itemreceipt',
+        'customerPayment': 'customerpayment',
+        'customerpayment': 'customerpayment',
+        'vendorPayment': 'vendorpayment',
+        'vendorpayment': 'vendorpayment',
+        'journalEntry': 'journalentry',
+        'journalentry': 'journalentry'
     }
     
     # Line item table mapping
     LINE_TABLES = {
         'salesorder': 'salesorderline',
         'invoice': 'invoiceline',
-        'purchaseorder': 'purchaseorderline'
+        'purchaseorder': 'purchaseorderline',
+        # Phase 2 with line items
+        'opportunity': 'opportunityline',
+        'itemfulfillment': 'itemfulfillmentline',
+        'itemreceipt': 'itemreceiptline',
+        'customerpayment': 'customerpaymentapply',
+        'vendorpayment': 'vendorpaymentapply',
+        'journalentry': 'journalentryline'
     }
     
     # Foreign key column for line tables
     LINE_FK = {
         'salesorderline': 'salesorder_id',
         'invoiceline': 'invoice_id',
-        'purchaseorderline': 'purchaseorder_id'
+        'purchaseorderline': 'purchaseorder_id',
+        # Phase 2 line tables
+        'opportunityline': 'opportunity_id',
+        'itemfulfillmentline': 'itemfulfillment_id',
+        'itemreceiptline': 'itemreceipt_id',
+        'customerpaymentapply': 'customerpayment_id',
+        'vendorpaymentapply': 'vendorpayment_id',
+        'journalentryline': 'journalentry_id'
     }
+    
+    # Sublist name for each record type (what field in JSON response)
+    SUBLIST_NAMES = {
+        'salesorder': 'item',
+        'invoice': 'item',
+        'purchaseorder': 'item',
+        'opportunity': 'item',
+        'itemfulfillment': 'item',
+        'itemreceipt': 'item',
+        'customerpayment': 'apply',
+        'vendorpayment': 'apply',
+        'journalentry': 'line'
+    }
+
     
     def __init__(self):
         """Initialize the data store."""
@@ -126,7 +168,12 @@ class DataStore:
         """Normalize record type to standard form."""
         mapping = {
             'salesorder': 'salesOrder',
-            'purchaseorder': 'purchaseOrder'
+            'purchaseorder': 'purchaseOrder',
+            'itemfulfillment': 'itemFulfillment',
+            'itemreceipt': 'itemReceipt',
+            'customerpayment': 'customerPayment',
+            'vendorpayment': 'vendorPayment',
+            'journalentry': 'journalEntry'
         }
         return mapping.get(record_type.lower(), record_type)
     
@@ -160,9 +207,10 @@ class DataStore:
             
             # Add line items for transaction types
             if table in self.LINE_TABLES:
-                record['item'] = {
-                    'links': [{'rel': 'self', 'href': f'/services/rest/record/v1/{normalized_type}/{record_id}/item'}],
-                    'items': self.get_sublist(normalized_type, record_id, 'item')
+                sublist_name = self.SUBLIST_NAMES.get(table, 'item')
+                record[sublist_name] = {
+                    'links': [{'rel': 'self', 'href': f'/services/rest/record/v1/{normalized_type}/{record_id}/{sublist_name}'}],
+                    'items': self.get_sublist(normalized_type, record_id, sublist_name)
                 }
             
             logger.debug(f"Retrieved record: {record_type}/{record_id}")
@@ -258,15 +306,20 @@ class DataStore:
         return cursor.fetchone()
     
     def query(self, record_type: str, filters: Dict = None,
-              limit: int = 100, offset: int = 0) -> List[Dict]:
+              parsed_filter: FilterExpression = None,
+              limit: int = 100, offset: int = 0,
+              sort_by: str = None, sort_order: str = 'ASC') -> List[Dict]:
         """
         Query records with optional filtering.
         
         Args:
             record_type: Type of record
-            filters: Field-value filter pairs
+            filters: Field-value filter pairs (legacy, for backward compatibility)
+            parsed_filter: Parsed FilterExpression for advanced filtering
             limit: Maximum records to return
             offset: Records to skip
+            sort_by: Field to sort by (default: id)
+            sort_order: Sort order ASC or DESC (default: ASC)
         
         Returns:
             List of formatted records
@@ -280,16 +333,28 @@ class DataStore:
             sql = f'SELECT id FROM {table}'
             params = []
             
-            if filters:
+            # Handle filters (legacy dict or new parsed filter)
+            if parsed_filter and parsed_filter.conditions:
+                parser = FilterParser()
+                where_clause, where_params = parser.to_sql(parsed_filter)
+                sql += f' WHERE {where_clause}'
+                params.extend(where_params)
+            elif filters:
+                # Legacy dict-based filters for backward compatibility
                 conditions = []
                 for field, value in filters.items():
-                    # Map camelCase to snake_case
-                    db_field = self._to_snake_case(field)
+                    # Map camelCase to lowercase (Phase 1 compatibility)
+                    db_field = field.lower()
                     conditions.append(f'{db_field} = ?')
                     params.append(value)
                 sql += ' WHERE ' + ' AND '.join(conditions)
             
-            sql += ' ORDER BY id'
+            # Add sorting
+            sort_field = sort_by.lower() if sort_by else 'id'
+            sort_direction = sort_order.upper() if sort_order in ['ASC', 'DESC'] else 'ASC'
+            sql += f' ORDER BY {sort_field} {sort_direction}'
+            
+            # Add pagination
             sql += f' LIMIT ? OFFSET ?'
             params.extend([limit, offset])
             
@@ -318,14 +383,11 @@ class DataStore:
         Args:
             record_type: Type of parent record
             record_id: Parent record ID
-            sublist_id: Sublist identifier (e.g., 'item')
+            sublist_id: Sublist identifier (e.g., 'item', 'apply', 'line')
         
         Returns:
             List of formatted line items
         """
-        if sublist_id != 'item':
-            return []
-        
         conn = get_connection()
         table = self._get_table_name(record_type)
         line_table = self.LINE_TABLES.get(table)
@@ -337,28 +399,79 @@ class DataStore:
         try:
             fk_column = self.LINE_FK[line_table]
             
-            cursor = conn.execute(f'''
-                SELECT l.*, i.displayname as item_name
-                FROM {line_table} l
-                LEFT JOIN item i ON l.item_id = i.id
-                WHERE l.{fk_column} = ?
-                ORDER BY l.line
-            ''', (record_id,))
+            # Different query based on sublist type
+            if sublist_id == 'item':
+                # Item-based sublists: opportunity, itemfulfillment, itemreceipt, salesOrder, etc.
+                cursor = conn.execute(f'''
+                    SELECT l.*, i.displayname as item_name
+                    FROM {line_table} l
+                    LEFT JOIN item i ON l.item_id = i.id
+                    WHERE l.{fk_column} = ?
+                    ORDER BY l.line
+                ''', (record_id,))
+            elif sublist_id == 'apply':
+                # Apply sublists: customerPayment, vendorPayment
+                if line_table == 'customerpaymentapply':
+                    cursor = conn.execute(f'''
+                        SELECT a.*, i.tranid as invoice_tranid
+                        FROM {line_table} a
+                        LEFT JOIN invoice i ON a.doc_id = i.id
+                        WHERE a.{fk_column} = ?
+                        ORDER BY a.line
+                    ''', (record_id,))
+                else:
+                    # vendorPaymentApply doesn't have bill reference
+                    cursor = conn.execute(f'''
+                        SELECT *
+                        FROM {line_table}
+                        WHERE {fk_column} = ?
+                        ORDER BY line
+                    ''', (record_id,))
+            elif sublist_id == 'line':
+                # Line sublists: journalEntry
+                cursor = conn.execute(f'''
+                    SELECT *
+                    FROM {line_table}
+                    WHERE {fk_column} = ?
+                    ORDER BY line
+                ''', (record_id,))
+            else:
+                return []
             
             rows = cursor.fetchall()
             
-            return [self._format_line_item(dict(row)) for row in rows]
+            return [self._format_line_item(sublist_id, dict(row)) for row in rows]
             
         finally:
             conn.close()
     
-    def get_record_count(self, record_type: str) -> int:
-        """Get total count of records of a type."""
+    def get_record_count(self, record_type: str, 
+                        filters: Dict = None,
+                        parsed_filter: FilterExpression = None) -> int:
+        """Get total count of records of a type with optional filtering."""
         conn = get_connection()
         table = self._get_table_name(record_type)
         
         try:
-            cursor = conn.execute(f'SELECT COUNT(*) as cnt FROM {table}')
+            sql = f'SELECT COUNT(*) as cnt FROM {table}'
+            params = []
+            
+            # Handle filters (legacy dict or new parsed filter)
+            if parsed_filter and parsed_filter.conditions:
+                parser = FilterParser()
+                where_clause, where_params = parser.to_sql(parsed_filter)
+                sql += f' WHERE {where_clause}'
+                params.extend(where_params)
+            elif filters:
+                # Legacy dict-based filters
+                conditions = []
+                for field, value in filters.items():
+                    db_field = field.lower()
+                    conditions.append(f'{db_field} = ?')
+                    params.append(value)
+                sql += ' WHERE ' + ' AND '.join(conditions)
+            
+            cursor = conn.execute(sql, params)
             return cursor.fetchone()['cnt']
         finally:
             conn.close()
@@ -366,7 +479,10 @@ class DataStore:
     def get_record_types(self) -> List[str]:
         """Get list of available record types."""
         return ['subsidiary', 'employee', 'customer', 'vendor', 'item',
-                'salesOrder', 'invoice', 'purchaseOrder']
+                'salesOrder', 'invoice', 'purchaseOrder',
+                # Phase 2 types
+                'contact', 'opportunity', 'itemFulfillment', 'itemReceipt',
+                'customerPayment', 'vendorPayment', 'journalEntry']
     
     # =========================================================
     # WRITE OPERATIONS
@@ -392,7 +508,7 @@ class DataStore:
             line_items = data.pop('item', {}).get('items', []) if 'item' in data else []
             
             # Flatten nested references
-            flat_data = self._flatten_for_insert(data)
+            flat_data = self._flatten_for_insert(data, normalized_type)
             
             # Build INSERT statement
             columns = ', '.join(flat_data.keys())
@@ -459,7 +575,8 @@ class DataStore:
                 return None
             
             # Flatten and update
-            flat_data = self._flatten_for_insert(data)
+            normalized_type = self._normalize_record_type(record_type)
+            flat_data = self._flatten_for_insert(data, normalized_type)
             
             if not flat_data:
                 return self.get(record_type, record_id)
@@ -678,42 +795,268 @@ class DataStore:
                     'refName': row.get('status_refname', '')
                 }
         
+        # Phase 2 record types
+        elif record_type == 'contact':
+            record.update({
+                'entityId': row.get('entityid'),
+                'firstName': row.get('firstname'),
+                'lastName': row.get('lastname'),
+                'email': row.get('email'),
+                'phone': row.get('phone'),
+                'title': row.get('title'),
+                'isInactive': bool(row.get('isinactive'))
+            })
+            if row.get('company_id'):
+                company_type = row.get('company_type', 'customer')
+                record['company'] = {
+                    'id': str(row['company_id']),
+                    'refName': row.get('company_name', '')
+                }
+        
+        elif record_type == 'opportunity':
+            record.update({
+                'tranId': row.get('tranid'),
+                'title': row.get('title'),
+                'tranDate': row.get('trandate'),
+                'probability': row.get('probability'),
+                'projectedTotal': row.get('projectedtotal'),
+                'weightedTotal': row.get('weightedtotal'),
+                'expectedCloseDate': row.get('expectedclosedate'),
+                'memo': row.get('memo')
+            })
+            if row.get('entity_id'):
+                record['entity'] = {
+                    'id': str(row['entity_id']),
+                    'refName': row.get('entity_name', '')
+                }
+            if row.get('salesrep_id'):
+                salesrep_name = f"{row.get('salesrep_firstname', '')} {row.get('salesrep_lastname', '')}".strip()
+                record['salesRep'] = {
+                    'id': str(row['salesrep_id']),
+                    'refName': salesrep_name
+                }
+            if row.get('subsidiary_id'):
+                record['subsidiary'] = {
+                    'id': str(row['subsidiary_id']),
+                    'refName': row.get('subsidiary_name', '')
+                }
+        
+        elif record_type == 'itemFulfillment':
+            record.update({
+                'tranId': row.get('tranid'),
+                'tranDate': row.get('trandate'),
+                'shipDate': row.get('shipdate'),
+                'memo': row.get('memo'),
+                'trackingNumbers': row.get('trackingnumbers')
+            })
+            if row.get('createdfrom_id'):
+                record['createdFrom'] = {
+                    'id': str(row['createdfrom_id']),
+                    'refName': row.get('createdfrom_tranid', '')
+                }
+            if row.get('entity_id'):
+                record['entity'] = {
+                    'id': str(row['entity_id']),
+                    'refName': row.get('entity_name', '')
+                }
+            if row.get('status_id'):
+                record['status'] = {
+                    'id': row['status_id'],
+                    'refName': row.get('status_refname', '')
+                }
+            if row.get('shipmethod_id'):
+                record['shipMethod'] = {
+                    'id': row['shipmethod_id'],
+                    'refName': row.get('shipmethod_refname', '')
+                }
+        
+        elif record_type == 'itemReceipt':
+            record.update({
+                'tranId': row.get('tranid'),
+                'tranDate': row.get('trandate'),
+                'memo': row.get('memo')
+            })
+            if row.get('createdfrom_id'):
+                record['createdFrom'] = {
+                    'id': str(row['createdfrom_id']),
+                    'refName': row.get('createdfrom_tranid', '')
+                }
+            if row.get('entity_id'):
+                record['entity'] = {
+                    'id': str(row['entity_id']),
+                    'refName': row.get('entity_name', '')
+                }
+        
+        elif record_type == 'customerPayment':
+            record.update({
+                'tranId': row.get('tranid'),
+                'tranDate': row.get('trandate'),
+                'payment': row.get('payment'),
+                'unapplied': row.get('unapplied'),
+                'checkNum': row.get('checknum'),
+                'memo': row.get('memo')
+            })
+            if row.get('entity_id'):
+                record['entity'] = {
+                    'id': str(row['entity_id']),
+                    'refName': row.get('entity_name', '')
+                }
+            if row.get('paymentmethod_id'):
+                record['paymentMethod'] = {
+                    'id': row['paymentmethod_id'],
+                    'refName': row.get('paymentmethod_refname', '')
+                }
+        
+        elif record_type == 'vendorPayment':
+            record.update({
+                'tranId': row.get('tranid'),
+                'tranDate': row.get('trandate'),
+                'payment': row.get('payment'),
+                'unapplied': row.get('unapplied'),
+                'checkNum': row.get('checknum'),
+                'memo': row.get('memo')
+            })
+            if row.get('entity_id'):
+                record['entity'] = {
+                    'id': str(row['entity_id']),
+                    'refName': row.get('entity_name', '')
+                }
+            if row.get('paymentmethod_id'):
+                record['paymentMethod'] = {
+                    'id': row['paymentmethod_id'],
+                    'refName': row.get('paymentmethod_refname', '')
+                }
+        
+        elif record_type == 'journalEntry':
+            record.update({
+                'tranId': row.get('tranid'),
+                'tranDate': row.get('trandate'),
+                'approved': bool(row.get('approved')),
+                'memo': row.get('memo')
+            })
+            if row.get('subsidiary_id'):
+                record['subsidiary'] = {
+                    'id': str(row['subsidiary_id']),
+                    'refName': row.get('subsidiary_name', '')
+                }
+        
         # Remove None values
         return {k: v for k, v in record.items() if v is not None}
     
-    def _format_line_item(self, row: Dict) -> Dict:
-        """Format a line item row."""
-        line = {
-            'line': row.get('line'),
-            'quantity': row.get('quantity'),
-            'rate': row.get('rate'),
-            'amount': row.get('amount'),
-            'description': row.get('description')
-        }
-        
-        if row.get('item_id'):
-            line['item'] = {
-                'id': str(row['item_id']),
-                'refName': row.get('item_name', '')
+    def _format_line_item(self, sublist_id: str, row: Dict) -> Dict:
+        """Format a line item row based on sublist type."""
+        if sublist_id == 'item':
+            # Item-based line items
+            line = {
+                'line': row.get('line'),
+                'quantity': row.get('quantity'),
+                'rate': row.get('rate'),
+                'amount': row.get('amount'),
+                'description': row.get('description')
             }
+            
+            if row.get('item_id'):
+                line['item'] = {
+                    'id': str(row['item_id']),
+                    'refName': row.get('item_name', '')
+                }
+            
+            return {k: v for k, v in line.items() if v is not None}
         
-        return {k: v for k, v in line.items() if v is not None}
+        elif sublist_id == 'apply':
+            # Apply sublists for payments
+            line = {
+                'line': row.get('line'),
+                'amount': row.get('amount')
+            }
+            
+            if row.get('doc_id'):
+                line['invoice'] = {
+                    'id': str(row['doc_id']),
+                    'refName': row.get('invoice_tranid', '')
+                }
+            
+            return {k: v for k, v in line.items() if v is not None}
+        
+        elif sublist_id == 'line':
+            # Journal entry lines
+            line = {
+                'line': row.get('line'),
+                'account': row.get('account'),
+                'debit': row.get('debit'),
+                'credit': row.get('credit'),
+                'memo': row.get('memo')
+            }
+            
+            return {k: v for k, v in line.items() if v is not None}
+        
+        return {}
     
-    def _flatten_for_insert(self, data: Dict) -> Dict:
+    def _flatten_for_insert(self, data: Dict, record_type: str = None) -> Dict:
         """Flatten nested references for database insert."""
         flat = {}
         
+        # Special field mappings for Phase 2 record types
+        field_mappings = {
+            'contact': {
+                'customer': 'company_id',
+                'company': 'company_id'
+            },
+            'opportunity': {
+                'customer': 'entity_id',
+                'entity': 'entity_id',
+                'employee': 'salesrep_id',
+                'salesRep': 'salesrep_id'
+            },
+            'itemFulfillment': {
+                'customer': 'entity_id',
+                'entity': 'entity_id',
+                'salesOrder': 'createdfrom_id',
+                'createdFrom': 'createdfrom_id'
+            },
+            'itemReceipt': {
+                'vendor': 'entity_id',
+                'entity': 'entity_id',
+                'purchaseOrder': 'createdfrom_id',
+                'createdFrom': 'createdfrom_id'
+            },
+            'customerPayment': {
+                'customer': 'entity_id',
+                'entity': 'entity_id'
+            },
+            'vendorPayment': {
+                'vendor': 'entity_id',
+                'entity': 'entity_id'
+            }
+        }
+        
+        type_mappings = field_mappings.get(record_type, {})
+        
         for key, value in data.items():
             # Skip these fields
-            if key in ('id', 'links', 'item'):
+            if key in ('id', 'links', 'item', 'apply', 'line'):
                 continue
             
-            # Convert camelCase to snake_case
+            # Check for special field mapping first
+            if record_type and key in type_mappings:
+                if isinstance(value, dict) and 'id' in value:
+                    flat[type_mappings[key]] = value['id']
+                continue
+            
+            # Convert camelCase to lowercase
             db_key = self._to_snake_case(key)
             
             if isinstance(value, dict) and 'id' in value:
                 # Reference field - store just the ID
-                flat[f'{db_key}_id'] = value['id']
+                # For Phase 2 types with special naming
+                if record_type in ['customerPayment', 'vendorPayment'] and key == 'paymentMethod':
+                    flat['paymentmethod_id'] = value.get('id')
+                    flat['paymentmethod_refname'] = value.get('refName')
+                elif record_type in ['itemFulfillment'] and key == 'shipMethod':
+                    flat['shipmethod_id'] = value.get('id')
+                    flat['shipmethod_refname'] = value.get('refName')
+                else:
+                    flat[f'{db_key}_id'] = value['id']
             elif key == 'status' and isinstance(value, dict):
                 # Status is special - has id and refName
                 flat['status_id'] = value.get('id')

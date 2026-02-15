@@ -5,7 +5,9 @@ Project Name	NetSuite Mock Server - Phase 2
 Version	1.0
 Status	Draft
 Created	2024
+
 Prerequisites	Phase 1 Complete
+
 Table of Contents
 
     Executive Summary
@@ -23,12 +25,14 @@ Table of Contents
 1.1 Purpose
 
 This document provides a detailed implementation plan for Phase 2 of the NetSuite Mock Server. Phase 2 extends the mock server with SuiteQL support, advanced filtering capabilities, additional record types, and saved search simulation.
+
 1.2 Key Deliverables
-Deliverable	Description	Priority
-SuiteQL Endpoint	/services/rest/query/v1/suiteql POST endpoint	Critical
-Advanced Filtering	Enhanced query parameter parsing with operators	High
-Additional Record Types	Contact, Opportunity, Item Fulfillment, Payment, Journal Entry	High
-Saved Search Simulation	Pre-defined and executable saved searches	Medium
+    Deliverable	            Description	                                                    Priority
+    SuiteQL Endpoint	    /services/rest/query/v1/suiteql POST endpoint	                Critical
+    Advanced Filtering	    Enhanced query parameter parsing with operators	                High
+    Additional Record Types	Contact, Opportunity, Item Fulfillment, Payment, Journal Entry	High
+    Saved Search Simulation	Pre-defined and executable saved searches                       Medium
+
 1.3 Architecture Impact
 
 Phase 2 leverages the SQLite decision from Phase 1, making SuiteQL implementation straightforward by passing queries (with translation) directly to the SQLite engine.
@@ -61,12 +65,14 @@ text
 └─────────────────────────────────────────────────────────────────┘
 
 2. Phase 2 Goals & Success Criteria
+
 2.1 Goals
 Goal	Description	Measurement
 SuiteQL Compatibility	Mock server accepts and executes SuiteQL queries	Agent SuiteQL tests pass
 Query Flexibility	Support common SQL operations (SELECT, WHERE, JOIN, ORDER BY)	90% of agent queries work
 Extended Record Coverage	Support additional record types used by agents	All required types available
 Search Capability	Simulate NetSuite saved searches	Search execution returns expected results
+
 2.2 Success Criteria
 
     SuiteQL endpoint returns correctly formatted results
